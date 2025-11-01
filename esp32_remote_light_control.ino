@@ -95,50 +95,37 @@ void setup_wifi() {
   Serial.println(WiFi.localIP());
 }
 
-void callback(char* topic, byte* message, unsigned int length) {
-  Serial.print("Message arrived on topic: ");
-  Serial.print(topic);
-  Serial.print(". Message: ");
-  String messageTemp;
-
+void callback(char* topic, byte* payload, unsigned int length) {
+  String message;
   for (int i = 0; i < length; i++) {
-    Serial.print((char)message[i]);
-    messageTemp += (char)message[i];
-  }
-  Serial.println();
-
-  if (String(topic) == "tableroom") {
-    Serial.print("Changing LED state to ");
-    if (messageTemp == "on") {
-      Serial.println("on");
-      digitalWrite(tableroom, HIGH);
-    } else if (messageTemp == "off") {
-      Serial.println("off");
-      digitalWrite(tableroom, LOW);
-    }
+    message += (char)payload[i];
   }
 
-  if (String(topic) == "bedroom") {
-    Serial.print("Changing Green LED state to ");
-    if (messageTemp == "on") {
-      Serial.println("on");
-      digitalWrite(bedroom, HIGH);
-    } else if (messageTemp == "off") {
-      Serial.println("off");
-      digitalWrite(bedroom, LOW);
-    }
+  // Convert to lowercase for easier comparison
+  message.trim();
+  message.toLowerCase();
+
+  Serial.print("Message arrived [");
+  Serial.print(topic);
+  Serial.print("]: ");
+  Serial.println(message);
+
+  // Determine ON or OFF intent
+  bool turnOn = (message == "on" || message == "true" || message == "1");
+  bool turnOff = (message == "off" || message == "false" || message == "0");
+
+  if (strcmp(topic, "tableroom") == 0) {
+    digitalWrite(tableroom, turnOn ? HIGH : turnOff ? LOW : digitalRead(tableroom));
+  } else if (strcmp(topic, "bedroom") == 0) {
+    digitalWrite(bedroom, turnOn ? HIGH : turnOff ? LOW : digitalRead(bedroom));
+  } else if (strcmp(topic, "kitchen") == 0) {
+    digitalWrite(kitchen, turnOn ? HIGH : turnOff ? LOW : digitalRead(kitchen));
   }
 
-  if (String(topic) == "kitchen") {
-    Serial.print("Changing Red LED state to ");
-    if (messageTemp == "on") {
-      Serial.println("on");
-      digitalWrite(kitchen, HIGH);
-    } else if (messageTemp == "off") {
-      Serial.println("off");
-      digitalWrite(kitchen, LOW);
-    }
-  }
+  // Optional: feedback log
+  if (turnOn) Serial.println("Turning ON");
+  else if (turnOff) Serial.println("Turning OFF");
+  else Serial.println("Unrecognized command");
 }
 
 void reconnect() {
